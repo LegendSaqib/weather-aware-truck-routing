@@ -41,7 +41,8 @@ class HourlyForecast:
     snow: list[float | None]
 
     def at(self, moment: datetime) -> Weather:
-        """Wind is interpolated between hours.
+        """Wind is interpolated between hours, and rounded to the forecast's own
+        precision so that the value shown is the value classified.
 
         Open-Meteo stamps precipitation at the end of the hour it fell in, so
         the rate at 14:20 is the value stamped 15:00.
@@ -58,15 +59,16 @@ class HourlyForecast:
         if None in (*winds, rain, snow):
             raise ForecastUnavailable
         return Weather(
-            wind_mph=winds[0] + (winds[1] - winds[0]) * fraction,
+            wind_mph=round(winds[0] + (winds[1] - winds[0]) * fraction, 1),
             rain_in_hr=rain,
             snow_in_hr=snow,
-            gust_mph=None if None in gusts else gusts[0] + (gusts[1] - gusts[0]) * fraction,
+            gust_mph=None if None in gusts else round(gusts[0] + (gusts[1] - gusts[0]) * fraction, 1),
         )
 
 
 def _add(a: float | None, b: float | None) -> float | None:
-    return None if a is None or b is None else a + b
+    """Rounded to Open-Meteo's precision: 0.01 + 0.09 must reach the 0.10 limit."""
+    return None if a is None or b is None else round(a + b, 3)
 
 
 def _parse(location: dict) -> HourlyForecast:

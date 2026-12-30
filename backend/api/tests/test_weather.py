@@ -4,8 +4,9 @@ from unittest.mock import patch
 from django.core.cache import cache
 from django.test import SimpleTestCase
 
+from api.domain.risk import RiskLevel, classify_rain, classify_wind
 from api.services import weather
-from api.services.weather import ForecastUnavailable, HourlyForecast, fetch_forecasts
+from api.services.weather import ForecastUnavailable, HourlyForecast, _add, fetch_forecasts
 
 START = datetime(2030, 1, 1, tzinfo=timezone.utc)
 
@@ -18,6 +19,12 @@ def forecast(**overrides):
 class HourlyForecastTests(SimpleTestCase):
     def test_wind_is_interpolated(self):
         self.assertAlmostEqual(forecast().at(START + timedelta(minutes=30)).wind_mph, 15)
+
+    def test_wind_is_classified_as_it_is_shown(self):
+        moment = START + timedelta(minutes=30)
+        weather = forecast(wind=[24.9, 25.0, 25.0]).at(moment)  # 24.95 before rounding
+        self.assertEqual(classify_wind(weather.wind_mph), classify_wind(round(weather.wind_mph, 1)))
+        self.assertEqual(weather.wind_mph, round(weather.wind_mph, 1))
 
     def test_precipitation_uses_the_hour_that_contains_the_moment(self):
         self.assertEqual(forecast().at(START + timedelta(minutes=20)).rain_in_hr, 0.1)
@@ -72,6 +79,13 @@ class FetchTests(SimpleTestCase):
 
     def test_rain_includes_showers(self):
         self.assertAlmostEqual(fetch_forecasts([(40, -100)], self.now, self.now)[0].rain[0], 0.3)
+
+    def test_rain_sums_that_land_on_a_limit_reach_it(self):
+        limits = {100: RiskLevel.MODERATE, 250: RiskLevel.HIGH, 500: RiskLevel.SEVERE}
+        for total, expected in limits.items():
+            for part in range(total + 1):
+                rain = _add(part / 1000, (total - part) / 1000)
+                self.assertEqual(classify_rain(rain), expected, (part, total))
 
     def test_trip_past_the_forecast_horizon(self):
         with self.assertRaises(ForecastUnavailable):
