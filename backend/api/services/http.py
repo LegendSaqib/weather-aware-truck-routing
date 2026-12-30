@@ -21,11 +21,11 @@ class ProviderError(Exception):
         self.status = status
 
 
-def _build_session() -> requests.Session:
+def _build_session(retries: int) -> requests.Session:
     session = requests.Session()
     session.headers["User-Agent"] = USER_AGENT
     retry = Retry(
-        total=2,
+        total=retries,
         backoff_factor=0.4,
         status_forcelist=(502, 503, 504),
         allowed_methods=None,  # Valhalla queries are read-only POSTs
@@ -35,12 +35,17 @@ def _build_session() -> requests.Session:
     return session
 
 
-_session = _build_session()
+_session = _build_session(retries=2)
+_single_try_session = _build_session(retries=0)
 
 
-def fetch_json(provider: str, method: str, url: str, *, timeout: float = 15, **kwargs):
+def fetch_json(
+    provider: str, method: str, url: str, *, timeout: float = 15, retry: bool = True, **kwargs
+):
+    """Pass retry=False when a fast failure is better than a slow answer."""
+    session = _session if retry else _single_try_session
     try:
-        response = _session.request(method, url, timeout=timeout, **kwargs)
+        response = session.request(method, url, timeout=timeout, **kwargs)
     except requests.RequestException as error:
         logger.warning("%s unreachable: %s", provider, error)
         raise ProviderError(provider, "could not be reached") from error
