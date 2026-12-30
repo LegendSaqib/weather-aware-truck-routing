@@ -50,6 +50,13 @@ WIND_NO_TRAVEL_FROM = 55  # at or above
 RAIN_NO_TRAVEL_ABOVE = 1.00  # strictly above
 SNOW_NO_TRAVEL_ABOVE = 3.0  # strictly above
 
+# Where each level above Low begins, for legends and colour scales.
+THRESHOLDS = {
+    "wind": (*WIND_BOUNDS, WIND_NO_TRAVEL_FROM),
+    "rain": (*RAIN_BOUNDS, RAIN_NO_TRAVEL_ABOVE),
+    "snow": (*SNOW_BOUNDS, SNOW_NO_TRAVEL_ABOVE),
+}
+
 SEVERE_WIND_LOAD_LIMIT_LB = 30_000
 HIGH_WIND_LOAD_LIMIT_LB = 40_000
 

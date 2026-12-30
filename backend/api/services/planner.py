@@ -6,7 +6,7 @@ from api.domain.checkpoints import Checkpoint, place_checkpoints
 from api.domain.corridor import corridor_grid
 from api.domain.geo import LatLon, simplify
 from api.domain.recommendation import RouteSummary, explain, rank, summarise
-from api.domain.risk import RiskAssessment, RiskLevel, Weather, assess
+from api.domain.risk import THRESHOLDS, RiskAssessment, RiskLevel, Weather, assess
 from api.domain.route import Route
 
 from .routing import ROUTES_WANTED, find_routes
@@ -126,7 +126,14 @@ def build_heatmap(points: list[LatLon], start: datetime, load_lb: float) -> dict
     move through time without asking the server again.
     """
     moments = [start + timedelta(hours=h) for h in range(HEATMAP_HOURS + 1)]
-    result = {"start": start.isoformat(), "wind": [], "rain": [], "snow": [], "risk": []}
+    result = {
+        "start": start.isoformat(),
+        "thresholds": THRESHOLDS,
+        "wind": [],
+        "rain": [],
+        "snow": [],
+        "risk": [],
+    }
     for forecast in fetch_forecasts(points, start, moments[-1]):
         series = [forecast.at(moment) for moment in moments]
         result["wind"].append([round(w.wind_mph, 1) for w in series])
