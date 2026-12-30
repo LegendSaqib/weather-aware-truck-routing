@@ -1,5 +1,12 @@
 /** Map sources, layers and GeoJSON for a planned trip. */
-import { formatDateTime, formatDuration, formatMiles, routeName } from '../lib/format.js'
+import {
+  formatDateTime,
+  formatDuration,
+  formatMiles,
+  formatPrecipitation,
+  formatWind,
+  routeName,
+} from '../lib/format.js'
 import { RISK_LEVELS } from '../lib/risk.js'
 
 const COLORS = RISK_LEVELS.map((level) => level.color)
@@ -135,13 +142,13 @@ export function checkpointCard(point) {
   const cause = point.drivers.length
     ? `Because of ${point.drivers.join(' and ')}${point.load_adjusted ? ', raised for load weight' : ''}`
     : null
-  const gust = point.gust_mph === null ? '' : `, gusts ${Math.round(point.gust_mph)}`
+  const gust = point.gust_mph === null ? '' : `, gusts ${formatWind(point.gust_mph)}`
   card.append(title)
   for (const text of [
     cause,
     `Mile ${Math.round(point.mile)}, ETA ${formatDateTime(point.eta)}`,
-    `Wind ${Math.round(point.wind_mph)} mph${gust}`,
-    `Rain ${point.rain_in_hr.toFixed(2)} in/hr, snow ${point.snow_in_hr.toFixed(2)} in/hr`,
+    `Wind ${formatWind(point.wind_mph)} mph${gust}`,
+    `Rain ${formatPrecipitation(point.rain_in_hr)} in/hr, snow ${formatPrecipitation(point.snow_in_hr)} in/hr`,
   ]) {
     if (text) card.append(element('p', '', text))
   }

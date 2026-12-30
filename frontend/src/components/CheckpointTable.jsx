@@ -1,4 +1,4 @@
-import { formatDateTime } from '../lib/format.js'
+import { formatDateTime, formatPrecipitation, formatWind } from '../lib/format.js'
 import RiskBadge from './RiskBadge.jsx'
 
 export default function CheckpointTable({ route, onFocus }) {
@@ -27,9 +27,9 @@ export default function CheckpointTable({ route, onFocus }) {
                 </td>
                 <td>{formatDateTime(point.eta)}</td>
                 <td><RiskBadge level={point.risk} /></td>
-                <td className="number">{Math.round(point.wind_mph)}</td>
-                <td className="number">{point.rain_in_hr.toFixed(2)}</td>
-                <td className="number">{point.snow_in_hr.toFixed(2)}</td>
+                <td className="number">{formatWind(point.wind_mph)}</td>
+                <td className="number">{formatPrecipitation(point.rain_in_hr)}</td>
+                <td className="number">{formatPrecipitation(point.snow_in_hr)}</td>
               </tr>
             ))}
           </tbody>

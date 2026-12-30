@@ -16,6 +16,11 @@ export function formatDuration(seconds) {
 
 export const formatMiles = (miles) => `${Math.round(miles).toLocaleString()} mi`
 
+// Shown as precisely as the forecast is classified, so that a value just under
+// a risk limit is never rounded up to the limit.
+export const formatWind = (mph) => mph.toFixed(1)
+export const formatPrecipitation = (inches) => inches.toFixed(3)
+
 export const routeName = (route) =>
   route.roads.length ? route.roads.join(' and ') : `Route ${route.rank}`
 
