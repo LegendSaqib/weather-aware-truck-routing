@@ -56,6 +56,8 @@ THRESHOLDS = {
     "rain": (*RAIN_BOUNDS, RAIN_NO_TRAVEL_ABOVE),
     "snow": (*SNOW_BOUNDS, SNOW_NO_TRAVEL_ABOVE),
 }
+# Conditions whose No Travel limit itself is still Severe.
+NO_TRAVEL_ABOVE_LIMIT = ("rain", "snow")
 
 SEVERE_WIND_LOAD_LIMIT_LB = 30_000
 HIGH_WIND_LOAD_LIMIT_LB = 40_000

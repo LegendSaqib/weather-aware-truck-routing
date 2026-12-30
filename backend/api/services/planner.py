@@ -6,7 +6,14 @@ from api.domain.checkpoints import Checkpoint, place_checkpoints
 from api.domain.corridor import corridor_grid
 from api.domain.geo import LatLon, simplify
 from api.domain.recommendation import RouteSummary, explain, rank, summarise
-from api.domain.risk import THRESHOLDS, RiskAssessment, RiskLevel, Weather, assess
+from api.domain.risk import (
+    NO_TRAVEL_ABOVE_LIMIT,
+    THRESHOLDS,
+    RiskAssessment,
+    RiskLevel,
+    Weather,
+    assess,
+)
 from api.domain.route import Route, distinct_names
 
 from .routing import ROUTES_WANTED, find_routes
@@ -131,6 +138,7 @@ def build_heatmap(points: list[LatLon], start: datetime, load_lb: float) -> dict
     result = {
         "start": start.isoformat(),
         "thresholds": THRESHOLDS,
+        "no_travel_above_limit": NO_TRAVEL_ABOVE_LIMIT,
         "wind": [],
         "rain": [],
         "snow": [],

@@ -1,6 +1,8 @@
 from django.test import SimpleTestCase
 
 from api.domain.risk import (
+    NO_TRAVEL_ABOVE_LIMIT,
+    THRESHOLDS,
     RiskLevel as R,
     Weather,
     assess,
@@ -33,6 +35,17 @@ class ThresholdTests(SimpleTestCase):
             (0.49, R.LOW), (0.5, R.MODERATE), (1.0, R.HIGH), (2.0, R.SEVERE),
             (3.0, R.SEVERE), (3.01, R.NO_TRAVEL),
         ])
+
+
+class PublishedThresholdTests(SimpleTestCase):
+    def test_limits_sent_to_the_browser_match_the_classification(self):
+        classify = {"wind": classify_wind, "rain": classify_rain, "snow": classify_snow}
+        for name, limits in THRESHOLDS.items():
+            expected = [R.MODERATE, R.HIGH, R.SEVERE, R.NO_TRAVEL]
+            if name in NO_TRAVEL_ABOVE_LIMIT:
+                expected[-1] = R.SEVERE
+            with self.subTest(name=name):
+                self.assertEqual([classify[name](limit) for limit in limits], expected)
 
 
 class LoadRuleTests(SimpleTestCase):
