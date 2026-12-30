@@ -59,6 +59,7 @@ Steps 2 to 5 are the brief's order. Step 1 is added because No Travel is worse t
 
 - Valhalla has a truck profile but its public server stops at 1,500 km. Longer trips use OSRM, whose times are for cars. So do trips where Valhalla finds fewer than three routes. The app says so beside the recommendation.
 - Load weight affects the wind rules, and Valhalla's choice of roads. It does not change OSRM routes.
+- Place search uses Photon. If it is down, Open-Meteo answers instead, which knows cities and postcodes but not street addresses.
 - ETAs are continuous driving, without rest stops or live traffic.
 - Departures can be up to 10 days ahead, so the forecast covers the drive and the heatmap.
 - Nearby points share a forecast cell of about 7 miles. Long trips with dense checkpoints use larger cells to stay inside Open-Meteo's free quota.
