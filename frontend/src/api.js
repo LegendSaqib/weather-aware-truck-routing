@@ -7,6 +7,13 @@ export class ApiError extends Error {
   }
 }
 
+/** The first message in a field's errors, which may be nested, as in {lat: ['...']}. */
+const firstMessage = (errors) =>
+  errors && typeof errors === 'object' ? firstMessage(Object.values(errors)[0]) : String(errors ?? 'Check this field.')
+
+const fieldMessages = (fields = {}) =>
+  Object.fromEntries(Object.entries(fields).map(([name, errors]) => [name, firstMessage(errors)]))
+
 async function request(path, { body, signal } = {}) {
   let response
   try {
@@ -24,7 +31,7 @@ async function request(path, { body, signal } = {}) {
   if (!response.ok || !data) {
     throw new ApiError(
       data?.error?.message ?? 'The server had a problem. Try again shortly.',
-      data?.error?.fields,
+      fieldMessages(data?.error?.fields),
     )
   }
   return data
