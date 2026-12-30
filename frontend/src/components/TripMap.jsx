@@ -133,7 +133,16 @@ function useHeatmapLayer(map, plan, heatmap, layerId, clock) {
       animate: false,
     })
     map.addLayer(
-      { id: 'heatmap', type: 'raster', source: 'heatmap', paint: { 'raster-fade-duration': 0 } },
+      {
+        id: 'heatmap',
+        type: 'raster',
+        source: 'heatmap',
+        paint: {
+          'raster-fade-duration': 0,
+          // Close up, one weather cell fills the screen: let the map show through.
+          'raster-opacity': ['interpolate', ['linear'], ['zoom'], 8, 1, 12, 0.35],
+        },
+      },
       'route-outline',
     )
     return () => {
