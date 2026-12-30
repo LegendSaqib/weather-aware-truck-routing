@@ -24,6 +24,13 @@ import {
 setWorkerUrl(workerUrl)
 
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron'
+const STYLE_TIMEOUT = 10_000
+// Used when the background map cannot load: the routes still need a surface.
+const PLAIN_STYLE = {
+  version: 8,
+  sources: {},
+  layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#eef3f4' } }],
+}
 const UNITED_STATES = [[-125, 24.5], [-66.5, 49.5]]
 
 // Room for route labels above the line and the forecast bar below it.
@@ -31,9 +38,13 @@ const FIT_PADDING = { top: 80, right: 60, bottom: 230, left: 60 }
 
 const hasWebGL = () => Boolean(document.createElement('canvas').getContext('webgl2'))
 
-/** Create the map once; resolves to null until its style is ready. */
+/**
+ * Create the map once; `map` is null until its style is ready. If the background
+ * cannot load, the map is `plain` and shows only the trip.
+ */
 function useMap(container) {
   const [map, setMap] = useState(null)
+  const [plain, setPlain] = useState(false)
   const [supported] = useState(hasWebGL)
   useEffect(() => {
     if (!supported) return
@@ -50,17 +61,31 @@ function useMap(container) {
     instance.addControl(new NavigationControl({ showCompass: false }), 'top-right')
     instance.addControl(new ScaleControl({ unit: 'imperial' }), 'top-right')
     instance.addControl(new AttributionControl({ compact: true }), 'top-left')
+    const usePlainStyle = () => {
+      stopWaiting()
+      setPlain(true)
+      instance.setStyle(PLAIN_STYLE, { diff: false })
+    }
+    const timer = setTimeout(usePlainStyle, STYLE_TIMEOUT)
+    const stopWaiting = () => {
+      clearTimeout(timer)
+      instance.off('error', usePlainStyle)
+    }
+    instance.on('error', usePlainStyle)
     // 'load' would also wait for every map tile, delaying the routes.
     instance.once('style.load', () => {
+      stopWaiting()
       addTripLayers(instance)
       setMap(instance)
     })
     return () => {
+      stopWaiting()
       instance.remove()
       setMap(null)
+      setPlain(false)
     }
   }, [container, supported])
-  return { map, supported }
+  return { map, plain, supported }
 }
 
 function useHeatmapLayer(map, plan, heatmap, layerId, clock) {
@@ -144,7 +169,7 @@ function useTruck(map, plan, route, clock) {
 
 export default function TripMap({ trip, route, layerId, clock, focus, onSelect }) {
   const container = useRef(null)
-  const { map, supported } = useMap(container)
+  const { map, plain, supported } = useMap(container)
   const { plan, heatmap, selectedId } = trip
 
   useEffect(() => {
@@ -216,8 +241,13 @@ export default function TripMap({ trip, route, layerId, clock, focus, onSelect }
   }, [map, plan, focus])
 
   return (
-    <div className="map" ref={container} role="region" aria-label="Route map">
-      {!supported && <p className="map-error">The map needs WebGL, which this browser has turned off.</p>}
-    </div>
+    <>
+      <div className="map" ref={container} role="region" aria-label="Route map">
+        {!supported && <p className="map-error">The map needs WebGL, which this browser has turned off.</p>}
+      </div>
+      {plain && (
+        <p className="map-notice" role="status">The background map could not load. Routes and weather are still shown.</p>
+      )}
+    </>
   )
 }
