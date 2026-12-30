@@ -7,7 +7,7 @@ from api.domain.corridor import corridor_grid
 from api.domain.geo import LatLon, simplify
 from api.domain.recommendation import RouteSummary, explain, rank, summarise
 from api.domain.risk import THRESHOLDS, RiskAssessment, RiskLevel, Weather, assess
-from api.domain.route import Route
+from api.domain.route import Route, distinct_names
 
 from .routing import ROUTES_WANTED, find_routes
 from .weather import fetch_forecasts
@@ -74,6 +74,7 @@ def plan_trip(
     )
     conditions = iter([forecast.at(point.eta) for forecast, point in zip(forecasts, flat)])
 
+    names = distinct_names(found.routes)
     routes, summaries = [], []
     for index, (route, points) in enumerate(zip(found.routes, checkpoints)):
         weather = [next(conditions) for _ in points]
@@ -86,7 +87,7 @@ def plan_trip(
         summaries.append(summary)
         routes.append({
             "id": index,
-            "roads": list(route.roads),
+            "roads": names[index],
             "distance_miles": round(route.total_miles, 1),
             "arrival": points[-1].eta.isoformat(),
             **_summary_json(summary),

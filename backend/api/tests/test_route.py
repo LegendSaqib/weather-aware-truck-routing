@@ -1,7 +1,7 @@
 from django.test import SimpleTestCase
 
 from api.domain.geo import decode_polyline, haversine_miles, offset_from_midpoint, simplify
-from api.domain.route import Route, cut_spur, overlap
+from api.domain.route import Route, cut_spur, distinct_names, overlap
 
 
 def straight_route(miles=100, seconds=6000, lat=40.0):
@@ -66,3 +66,22 @@ class RouteTests(SimpleTestCase):
     def test_overlap(self):
         self.assertEqual(overlap(straight_route(), straight_route()), 1)
         self.assertEqual(overlap(straight_route(), straight_route(lat=41)), 0)
+
+
+class NameTests(SimpleTestCase):
+    def named(self, *road_miles):
+        coords = [(40, -100), (40, -99)]
+        return distinct_names([Route.from_steps(coords, [1], [1], roads) for roads in road_miles])
+
+    def test_two_main_roads(self):
+        self.assertEqual(self.named({"I-5": 9, "I-80": 50, "US-6": 2}), [["I-80", "I-5"]])
+
+    def test_same_main_roads_are_told_apart_by_the_road_that_differs(self):
+        names = self.named(
+            {"I-25": 300, "I-90": 200, "US-87": 5},
+            {"I-90": 260, "I-25": 240, "US-87": 6, "US-20": 60},
+        )
+        self.assertEqual(names, [["I-25", "I-90"], ["I-90", "US-20"]])
+
+    def test_routes_without_road_names(self):
+        self.assertEqual(self.named({}, {"I-5": 1}, {"I-5": 1}), [[], ["I-5"], ["I-5"]])

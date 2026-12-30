@@ -1,7 +1,7 @@
 """Provider-independent representation of a driving route."""
 
 from bisect import bisect_right
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from itertools import accumulate
 
 from .geo import LatLon, haversine_miles
@@ -14,10 +14,10 @@ class Route:
     coords: list[LatLon]
     miles: list[float]
     seconds: list[float]
-    roads: tuple[str, ...] = ()
+    road_miles: dict[str, float] = field(default_factory=dict)
 
     @classmethod
-    def from_steps(cls, coords, step_miles, step_seconds, roads=()) -> "Route":
+    def from_steps(cls, coords, step_miles, step_seconds, road_miles=None) -> "Route":
         """Build from the length and duration of each piece between vertices."""
         if len(coords) < 2 or not len(coords) - 1 == len(step_miles) == len(step_seconds):
             raise ValueError("A route needs one distance and duration per pair of vertices")
@@ -25,8 +25,13 @@ class Route:
             coords=list(coords),
             miles=list(accumulate(step_miles, initial=0.0)),
             seconds=list(accumulate(step_seconds, initial=0.0)),
-            roads=tuple(roads),
+            road_miles=dict(road_miles or {}),
         )
+
+    @property
+    def roads(self) -> list[str]:
+        """Road names, the one driven furthest first."""
+        return sorted(self.road_miles, key=self.road_miles.get, reverse=True)
 
     @property
     def total_miles(self) -> float:
@@ -120,3 +125,26 @@ def overlap(candidate: Route, other: Route, spacing_miles: float = 1.0) -> float
     }
     samples = list(cells(candidate, spacing_miles))
     return sum(sample in occupied for sample in samples) / len(samples)
+
+
+def distinct_names(routes: list[Route]) -> list[list[str]]:
+    """Name each route by its two main roads, without repeating a name.
+
+    When the main roads are taken, the second one is replaced by the road that
+    this route follows furthest beyond any other route.
+    """
+    names: list[list[str]] = []
+    for route in routes:
+
+        def extra_miles(road: str) -> float:
+            others = (other.road_miles.get(road, 0) for other in routes if other is not route)
+            return route.road_miles[road] - max(others, default=0)
+
+        main = route.roads[:2]
+        alternatives = [
+            [route.roads[0], road]
+            for road in sorted(route.roads[1:], key=extra_miles, reverse=True)
+        ]
+        taken = [set(name) for name in names]
+        names.append(next((n for n in [main, *alternatives] if set(n) not in taken), main))
+    return names

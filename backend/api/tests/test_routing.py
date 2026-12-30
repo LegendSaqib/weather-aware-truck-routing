@@ -82,6 +82,15 @@ class FindRoutesTests(SimpleTestCase):
 
 
 class ParsingTests(SimpleTestCase):
+    def test_road_names_have_one_short_form(self):
+        for name, expected in [
+            ("I 80 East", "I-80"), ("I 80 Expr", "I-80"), ("South Interstate 45", "I-45"),
+            ("I 35E South", "I-35E"), ("US Highway 82", "US-82"), ("TX 6", "TX-6"),
+            ("South Dearborn Street", "South Dearborn Street"), ("Main Street", "Main Street"),
+        ]:
+            with self.subTest(name=name):
+                self.assertEqual(routing._road_name(name), expected)
+
     SHAPE = "_p~iF~ps|U_ulLnnqC_mqNvxq`@"  # three vertices at precision 5
 
     def test_osrm(self):
@@ -97,7 +106,7 @@ class ParsingTests(SimpleTestCase):
         })
         self.assertAlmostEqual(route.total_miles, 3)
         self.assertEqual(route.total_seconds, 150)
-        self.assertEqual(route.roads, ("I-80", "Main Street"))
+        self.assertEqual(route.roads, ["I-80", "Main Street"])
 
     def test_valhalla_spreads_maneuver_time_over_its_shape(self):
         route = routing.Valhalla()._parse({"legs": [{
@@ -110,4 +119,4 @@ class ParsingTests(SimpleTestCase):
         }]})
         self.assertAlmostEqual(route.total_seconds, 100)
         self.assertAlmostEqual(route.seconds[1] / 100, route.miles[1] / route.total_miles)
-        self.assertEqual(route.roads, ("I-5",))
+        self.assertEqual(route.roads, ["I-5"])

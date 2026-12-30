@@ -49,13 +49,15 @@ class RouteSet:
 
 
 def _road_name(name: str) -> str:
-    """Drop directions and suffixes: "I 80 East" and "I 80 Expr" become "I-80"."""
-    numbered = re.match(r"([A-Z]{1,3})[ -]?(\d+)\b", name)
+    """One short form per numbered road.
+
+    "I 80 East", "I 80 Expr" and "South Interstate 80" all become "I-80".
+    """
+    name = re.sub(r"^(North|South|East|West) (?=Interstate|I |US)", "", name)
+    name = re.sub(r"^Interstate( Highway)?\b", "I", name)
+    name = re.sub(r"^(US|U\.S\.) (Highway|Route)\b", "US", name)
+    numbered = re.match(r"([A-Z]{1,3})[ -]?(\d+[A-Z]?)\b", name)
     return "-".join(numbered.groups()) if numbered else name
-
-
-def _main_roads(miles_by_road: Counter) -> tuple[str, ...]:
-    return tuple(road for road, _ in miles_by_road.most_common(2))
 
 
 class Valhalla:
@@ -102,7 +104,7 @@ class Valhalla:
             step_seconds += times
         if via_index:
             coords, step_miles, step_seconds = cut_spur(coords, step_miles, step_seconds, via_index)
-        return Route.from_steps(coords, step_miles, step_seconds, _main_roads(roads))
+        return Route.from_steps(coords, step_miles, step_seconds, roads)
 
     def direct(self, origin: LatLon, destination: LatLon, load_lb: float) -> list[Route]:
         data = self._request([origin, destination], load_lb, alternates=ROUTES_WANTED - 1)
@@ -144,11 +146,11 @@ class Osrm:
             for step in leg["steps"]:
                 name = (step.get("ref") or step.get("name") or "").split(";")[0].strip()
                 if name:
-                    roads[_road_name(name)] += step["distance"]
+                    roads[_road_name(name)] += step["distance"] / METERS_PER_MILE
         if len(data["legs"]) == 2:
             via_index = len(data["legs"][0]["annotation"]["distance"])
             coords, step_miles, step_seconds = cut_spur(coords, step_miles, step_seconds, via_index)
-        return Route.from_steps(coords, step_miles, step_seconds, _main_roads(roads))
+        return Route.from_steps(coords, step_miles, step_seconds, roads)
 
     def direct(self, origin, destination, load_lb) -> list[Route]:
         return self._request([origin, destination], ROUTES_WANTED)
