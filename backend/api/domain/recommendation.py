@@ -44,7 +44,7 @@ def preference_key(summary: RouteSummary) -> tuple:
         round(miles[RiskLevel.NO_TRAVEL]),
         round(miles[RiskLevel.SEVERE]),
         round(miles[RiskLevel.HIGH]),
-        round(summary.average_risk, 1),
+        round(summary.average_risk, 2),
         summary.duration_seconds,
     )
 
@@ -83,8 +83,8 @@ def explain(summaries: list[RouteSummary], order: list[int]) -> str:
         )
     if decided_by == 3:
         return (
-            f"It has the lowest average risk: {best_key[3]:.1f} out of 4, "
-            f"against {other_key[3]:.1f} on the next best route."
+            f"It has the lowest average risk: {best_key[3]:.2f} out of 4, "
+            f"against {other_key[3]:.2f} on the next best route."
         )
     saved = runner_up.duration_seconds - best.duration_seconds
     if saved < 60:

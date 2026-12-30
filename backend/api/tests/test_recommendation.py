@@ -58,6 +58,12 @@ class RankingTests(SimpleTestCase):
         b = summarise([(10, R.MODERATE), (90, R.LOW)], 9999)
         self.assertEqual(self.best(a, b), 1)
 
+    def test_small_moderate_stretch_still_outranks_time(self):
+        # 100 Moderate miles in 2,794: an average of only 0.04.
+        a = summarise([(100, R.MODERATE), (2694, R.LOW)], 1)
+        b = summarise([(2780, R.LOW)], 9999)
+        self.assertEqual(self.best(a, b), 1)
+
     def test_time_decides_when_risk_is_level(self):
         self.assertEqual(self.best(summarise([(100, R.LOW)], 200), summarise([(90, R.LOW)], 100)), 1)
 
