@@ -14,6 +14,7 @@ const heatmap = (wind) => ({
   wind: grid.nodes.map(() => wind),
   risk: grid.nodes.map(() => wind.map(() => 2)),
   thresholds: { wind: [25, 35, 45, 55] },
+  no_travel_above_limit: ['rain', 'snow'],
 })
 
 const render = (data, layer, time) => {
@@ -31,6 +32,12 @@ describe('severityOf', () => {
     expect(severityOf(24.9, wind)).toBeLessThan(1)
     expect(wind.map((mph) => Math.floor(severityOf(mph, wind)))).toEqual([1, 2, 3, 4])
     expect(severityOf(30, wind)).toBe(1.5)
+  })
+
+  it('keeps the last limit Severe when No Travel starts above it', () => {
+    const rain = [0.1, 0.25, 0.5, 1]
+    const levels = [0.5, 1, 1.001].map((inches) => Math.floor(severityOf(inches, rain, true)))
+    expect(levels).toEqual([3, 3, 4])
   })
 })
 

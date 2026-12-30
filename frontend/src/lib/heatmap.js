@@ -13,6 +13,8 @@ const PIXELS_PER_CELL = 10
 const MAX_SIDE = 420
 const LUT_STEPS_PER_LEVEL = 32
 const MAX_ALPHA = 0.8
+// Share of a level after which its colour starts to blend into the next one.
+const BLEND_FROM = 0.85
 
 const mercatorY = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360))
 const latitudeFrom = (y) => (Math.atan(Math.exp(y)) * 360) / Math.PI - 90
@@ -32,15 +34,15 @@ function buildColorTable() {
     const position = i / LUT_STEPS_PER_LEVEL
     const level = Math.min(Math.floor(position), colors.length - 1)
     const within = position - level
-    // Blend over the last and first 15% on either side of a threshold.
+    // Blend over the last and first part of a level, on either side of a threshold.
     let other = level
     let mix = 0
-    if (within > 0.85 && level < colors.length - 1) {
+    if (within > BLEND_FROM && level < colors.length - 1) {
       other = level + 1
-      mix = (within - 0.85) / 0.3
-    } else if (within < 0.15 && level > 0) {
+      mix = (within - BLEND_FROM) / 0.3
+    } else if (within < 1 - BLEND_FROM && level > 0) {
       other = level - 1
-      mix = (0.15 - within) / 0.3
+      mix = (1 - BLEND_FROM - within) / 0.3
     }
     for (let c = 0; c < 3; c++) {
       table[i * 4 + c] = colors[level][c] * (1 - mix) + colors[other][c] * mix
@@ -52,8 +54,14 @@ function buildColorTable() {
 
 const COLOR_TABLE = buildColorTable()
 
-/** Place a measured value on the severity scale using the risk thresholds. */
-export function severityOf(value, thresholds) {
+/**
+ * Place a measured value on the severity scale using the risk thresholds. A
+ * value on a threshold takes the higher level, except on the last one when No
+ * Travel starts only above it.
+ */
+export function severityOf(value, thresholds, noTravelAboveLimit = false) {
+  const top = thresholds.length - 1
+  if (noTravelAboveLimit && value === thresholds[top]) return top + BLEND_FROM
   let level = 0
   while (level < thresholds.length && value >= thresholds[level]) level++
   if (level === thresholds.length) return level + 0.5
@@ -145,11 +153,12 @@ export function buildSeverities(heatmap, layer) {
   const series = heatmap[layer]
   const hours = series[0].length
   const thresholds = heatmap.thresholds[layer]
+  const aboveLimit = heatmap.no_travel_above_limit.includes(layer)
   const values = new Float32Array(series.length * hours)
   series.forEach((nodeSeries, node) => {
     nodeSeries.forEach((value, hour) => {
       // Risk is already a level; draw it at the middle of its band.
-      values[node * hours + hour] = layer === 'risk' ? value + 0.5 : severityOf(value, thresholds)
+      values[node * hours + hour] = layer === 'risk' ? value + 0.5 : severityOf(value, thresholds, aboveLimit)
     })
   })
   return { values, hours }

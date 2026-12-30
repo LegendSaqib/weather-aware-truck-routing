@@ -33,15 +33,20 @@ function TripStrip({ route, departure }) {
   )
 }
 
-function Legend({ layer, thresholds }) {
-  const bounds = thresholds?.[layer.id]
+function Legend({ layer, heatmap }) {
+  const bounds = heatmap?.thresholds[layer.id]
+  const range = (level) => {
+    if (level === 0) return `under ${bounds[0]}`
+    const isAbove = level === bounds.length && heatmap.no_travel_above_limit.includes(layer.id)
+    return isAbove ? `over ${bounds[level - 1]}` : `${bounds[level - 1]}+`
+  }
   return (
     <ul className="legend" aria-label={`${layer.label} colours`}>
       {RISK_LEVELS.map(({ label, color }, level) => (
         <li key={label}>
           <span className="risk-dot" style={{ background: color }} />
           {label}
-          {bounds && <small>{level ? `${bounds[level - 1]}+` : `under ${bounds[0]}`} {layer.unit}</small>}
+          {bounds && <small>{range(level)} {layer.unit}</small>}
         </li>
       ))}
     </ul>
@@ -99,7 +104,7 @@ export default function ForecastBar({ clock, trip, route, layerId, onLayerChange
       {heatmapError ? (
         <p className="field-error" role="alert">Heatmap unavailable. {heatmapError.message}</p>
       ) : (
-        <Legend layer={layer} thresholds={heatmap?.thresholds} />
+        <Legend layer={layer} heatmap={heatmap} />
       )}
       {!heatmap && !heatmapError && <p className="field-note" role="status">Loading heatmap…</p>}
     </section>
