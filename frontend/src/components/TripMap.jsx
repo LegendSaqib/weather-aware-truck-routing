@@ -12,6 +12,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { buildPixels, buildSeverities, gridCorners, paint } from '../lib/heatmap.js'
 import { buildTruckPath, truckPosition } from '../lib/truck.js'
+import { MAP_VIEWS } from './mapViews.js'
 import {
   addTripLayers,
   checkpointCard,
@@ -23,7 +24,6 @@ import {
 
 setWorkerUrl(workerUrl)
 
-const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron'
 const STYLE_TIMEOUT = 10_000
 // Used when the background map cannot load: the routes still need a surface.
 const PLAIN_STYLE = {
@@ -33,59 +33,83 @@ const PLAIN_STYLE = {
 }
 const UNITED_STATES = [[-125, 24.5], [-66.5, 49.5]]
 
+const NOT_READY = { map: null, view: null, plain: false }
+
 // Room for route labels above the line and the forecast bar below it.
 const FIT_PADDING = { top: 80, right: 60, bottom: 230, left: 60 }
 
 const hasWebGL = () => Boolean(document.createElement('canvas').getContext('webgl2'))
 
 /**
- * Create the map once; `map` is null until its style is ready. If the background
+ * Create the map once, and give it the background of the chosen view.
+ *
+ * Changing the background drops every layer, so `styledMap` is null until the
+ * new one is ready: hooks that own layers then remove and add them again. `map`
+ * stays the same throughout, for markers, popups and the camera. If a background
  * cannot load, the map is `plain` and shows only the trip.
  */
-function useMap(container) {
-  const [map, setMap] = useState(null)
-  const [plain, setPlain] = useState(false)
+function useMap(container, view) {
+  const instance = useRef(null)
+  const [ready, setReady] = useState(NOT_READY)
   const [supported] = useState(hasWebGL)
+
   useEffect(() => {
     if (!supported) return
-    const instance = new MapLibreMap({
+    const map = new MapLibreMap({
       container: container.current,
-      style: STYLE_URL,
       bounds: UNITED_STATES,
       fitBoundsOptions: { padding: 20 },
       dragRotate: false,
       pitchWithRotate: false,
       attributionControl: false,
     })
-    instance.touchZoomRotate.disableRotation()
-    instance.addControl(new NavigationControl({ showCompass: false }), 'top-right')
-    instance.addControl(new ScaleControl({ unit: 'imperial' }), 'top-right')
-    instance.addControl(new AttributionControl({ compact: true }), 'top-left')
+    map.touchZoomRotate.disableRotation()
+    map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
+    map.addControl(new ScaleControl({ unit: 'imperial' }), 'top-right')
+    map.addControl(new AttributionControl({ compact: true }), 'top-left')
+    instance.current = map
+    return () => {
+      map.remove()
+      instance.current = null
+      setReady(NOT_READY)
+    }
+  }, [container, supported])
+
+  useEffect(() => {
+    const map = instance.current
+    if (!map) return
+    let plain = false
     const usePlainStyle = () => {
       stopWaiting()
-      setPlain(true)
-      instance.setStyle(PLAIN_STYLE, { diff: false })
+      plain = true
+      map.setStyle(PLAIN_STYLE, { diff: false })
     }
     const timer = setTimeout(usePlainStyle, STYLE_TIMEOUT)
     const stopWaiting = () => {
       clearTimeout(timer)
-      instance.off('error', usePlainStyle)
+      map.off('error', usePlainStyle)
     }
-    instance.on('error', usePlainStyle)
     // 'load' would also wait for every map tile, delaying the routes.
-    instance.once('style.load', () => {
+    const finish = () => {
       stopWaiting()
-      addTripLayers(instance)
-      setMap(instance)
+      addTripLayers(map, view.isDark && !plain)
+      setReady({ map, view, plain })
+    }
+    map.on('error', usePlainStyle)
+    map.once('style.load', finish)
+    map.setStyle(view.url, {
+      diff: false,
+      transformStyle: view.transform && ((_, next) => view.transform(next)),
     })
     return () => {
       stopWaiting()
-      instance.remove()
-      setMap(null)
-      setPlain(false)
+      map.off('style.load', finish)
     }
-  }, [container, supported])
-  return { map, plain, supported }
+  }, [container, supported, view])
+
+  const { map, plain } = ready
+  const isReady = ready.view === view
+  return { map, styledMap: isReady ? map : null, plain: isReady && plain, supported }
 }
 
 function useHeatmapLayer(map, plan, heatmap, layerId, clock) {
@@ -169,7 +193,8 @@ function useTruck(map, plan, route, clock) {
 
 export default function TripMap({ trip, route, layerId, clock, focus, onSelect }) {
   const container = useRef(null)
-  const { map, plain, supported } = useMap(container)
+  const [view, setView] = useState(MAP_VIEWS[0])
+  const { map, styledMap, plain, supported } = useMap(container, view)
   const { plan, heatmap, selectedId } = trip
 
   useEffect(() => {
@@ -177,9 +202,11 @@ export default function TripMap({ trip, route, layerId, clock, focus, onSelect }
   }, [map, plan])
 
   useEffect(() => {
-    if (!map) return
-    drawTrip(map, plan, selectedId)
-    if (!plan) return
+    if (styledMap) drawTrip(styledMap, plan, selectedId)
+  }, [styledMap, plan, selectedId])
+
+  useEffect(() => {
+    if (!map || !plan) return
     const markers = plan.routes.map((item) =>
       new Marker({
         element: routeLabel(item, {
@@ -196,7 +223,7 @@ export default function TripMap({ trip, route, layerId, clock, focus, onSelect }
     return () => markers.forEach((marker) => marker.remove())
   }, [map, plan, selectedId, onSelect])
 
-  useHeatmapLayer(map, plan, heatmap, layerId, clock)
+  useHeatmapLayer(styledMap, plan, heatmap, layerId, clock)
   useTruck(map, plan, route, clock)
 
   useEffect(() => {
@@ -245,8 +272,18 @@ export default function TripMap({ trip, route, layerId, clock, focus, onSelect }
       <div className="map" ref={container} role="region" aria-label="Route map">
         {!supported && <p className="map-error">The map needs WebGL, which this browser has turned off.</p>}
       </div>
+      {supported && (
+        <div className="segmented map-views" role="group" aria-label="Map view">
+          {MAP_VIEWS.map((item) => (
+            <label key={item.id}>
+              <input type="radio" name="map-view" checked={item === view} onChange={() => setView(item)} />
+              <span>{item.label}</span>
+            </label>
+          ))}
+        </div>
+      )}
       {plain && (
-        <p className="map-notice" role="status">The background map could not load. Routes and weather are still shown.</p>
+        <p className="map-notice" role="status">This map view could not load. Routes and weather are still shown.</p>
       )}
     </>
   )

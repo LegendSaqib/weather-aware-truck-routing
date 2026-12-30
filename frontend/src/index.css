@@ -31,8 +31,13 @@ main { position: relative; min-width: 0; }
 /* Extra specificity: the map library sets position on its container too. */
 main .map { position: absolute; inset: 0; isolation: isolate; background: var(--wash); }
 .map-error { padding: 40px; }
+.map-views {
+  position: absolute; top: 10px; left: 10px; background: #fff; box-shadow: 0 2px 6px rgb(4 48 59 / 0.2);
+}
+/* The map's own credits sit below the view buttons. */
+main .maplibregl-ctrl-top-left { top: 46px; max-width: calc(100% - 90px); }
 .map-notice {
-  position: absolute; top: 12px; left: 50px; right: 60px; width: fit-content; margin: 0 auto; padding: 8px 14px;
+  position: absolute; top: 56px; left: 50px; right: 60px; width: fit-content; margin: 0 auto; padding: 8px 14px;
   border-radius: var(--radius); background: #fdf3d7; color: #5c4300; box-shadow: 0 2px 6px rgb(4 48 59 / 0.2);
 }
 .crash { display: grid; justify-items: start; gap: 12px; max-width: 46ch; padding: 40px; }

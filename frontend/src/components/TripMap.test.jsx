@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import TripMap from './TripMap.jsx'
 
@@ -47,25 +47,49 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+const loaded = (map) => act(() => map.emit('style.load'))
+const lastStyle = (map) => map.setStyle.mock.lastCall[0]
+
 it('draws on a plain surface when the background map fails', () => {
   const map = show()
   act(() => map.emit('error', new Error('offline')))
-  expect(map.setStyle).toHaveBeenCalledOnce()
-  expect(screen.getByRole('status').textContent).toContain('background map could not load')
-  act(() => map.emit('style.load'))
+  expect(lastStyle(map).sources).toEqual({})
+  loaded(map)
+  expect(screen.getByRole('status').textContent).toContain('This map view could not load')
   expect(map.addSource).toHaveBeenCalledWith('routes', expect.anything())
 })
 
 it('does not wait forever for the background map', () => {
   const map = show()
   act(() => vi.advanceTimersByTime(10_000))
-  expect(map.setStyle).toHaveBeenCalledOnce()
+  expect(lastStyle(map).sources).toEqual({})
 })
 
 it('keeps the background map when it loads in time', () => {
   const map = show()
-  act(() => map.emit('style.load'))
+  loaded(map)
   act(() => vi.advanceTimersByTime(60_000))
-  expect(map.setStyle).not.toHaveBeenCalled()
+  expect(map.setStyle).toHaveBeenCalledOnce()
+  expect(screen.queryByRole('status')).toBeNull()
+})
+
+it('draws the trip again after the view changes', () => {
+  const map = show()
+  loaded(map)
+  map.addSource.mockClear()
+  fireEvent.click(screen.getByRole('radio', { name: 'Satellite' }))
+  expect(map.setStyle.mock.lastCall[1].transformStyle).toBeTypeOf('function')
+  expect(map.addSource).not.toHaveBeenCalled()
+  loaded(map)
+  expect(map.addSource.mock.calls.map(([id]) => id)).toEqual(['routes', 'checkpoints'])
+})
+
+it('can leave a view that failed', () => {
+  const map = show()
+  act(() => map.emit('error', new Error('offline')))
+  loaded(map)
+  fireEvent.click(screen.getByRole('radio', { name: 'Streets' }))
+  loaded(map)
+  expect(lastStyle(map)).toContain('liberty')
   expect(screen.queryByRole('status')).toBeNull()
 })
