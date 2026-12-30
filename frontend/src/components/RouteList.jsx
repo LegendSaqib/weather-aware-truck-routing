@@ -28,6 +28,12 @@ export default function RouteList({ plan, selectedId, onSelect }) {
         <strong>{recommendedId === null ? 'Do not depart as planned.' : `Take ${routeName(plan.routes[0])}.`}</strong>{' '}
         {reason}
       </p>
+      {!plan.truck_times && (
+        <p className="notice">
+          <strong>These are car driving times.</strong> A truck will usually arrive later and may meet
+          different weather. Truck limits on these roads were not checked.
+        </p>
+      )}
       {!plan.has_all_routes && (
         <p className="field-note">Fewer than three distinct routes exist for this trip.</p>
       )}
