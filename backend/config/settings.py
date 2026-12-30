@@ -94,6 +94,9 @@ LOGGING = {
 VALHALLA_URL = os.getenv("VALHALLA_URL", "https://valhalla1.openstreetmap.de")
 OSRM_URL = os.getenv("OSRM_URL", "https://router.project-osrm.org")
 PHOTON_URL = os.getenv("PHOTON_URL", "https://photon.komoot.io")
+OPEN_METEO_GEOCODING_URL = os.getenv(
+    "OPEN_METEO_GEOCODING_URL", "https://geocoding-api.open-meteo.com"
+)
 OPEN_METEO_URL = os.getenv("OPEN_METEO_URL", "https://api.open-meteo.com")
 OPEN_METEO_API_KEY = os.getenv("OPEN_METEO_API_KEY", "")
 
