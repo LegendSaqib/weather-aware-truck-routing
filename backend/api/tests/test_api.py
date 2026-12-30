@@ -45,7 +45,7 @@ class TripApiTests(ApiTestCase):
         routes = [straight_route(lat=41, seconds=5000), straight_route(seconds=6000),
                   straight_route(lat=39, seconds=7000)]
         for target, value in [
-            ("find_routes", {"return_value": RouteSet(routes, "test engine")}),
+            ("find_routes", {"return_value": RouteSet(routes, "test engine", True)}),
             ("fetch_forecasts", {"side_effect": windy_north}),
         ]:
             patcher = patch(f"{PLANNER}.{target}", **value)
@@ -58,6 +58,7 @@ class TripApiTests(ApiTestCase):
         self.assertEqual([r["id"] for r in body["routes"]], [1, 2, 0])
         self.assertEqual(body["routes"][-1]["miles_by_risk"][3], 100)
         self.assertTrue(body["has_all_routes"])
+        self.assertTrue(body["truck_times"])
 
     def test_heavy_load_closes_the_windy_route(self):
         body = self.post("/api/trips/", **self.trip | {"load_lb": 35_000}).json()
@@ -67,10 +68,11 @@ class TripApiTests(ApiTestCase):
         self.assertEqual(windy["checkpoints"][0]["drivers"], ["wind"])
 
     def test_nothing_is_recommended_when_every_route_is_closed(self):
-        self.find_routes.return_value = RouteSet([straight_route(lat=41)], "test engine")
+        self.find_routes.return_value = RouteSet([straight_route(lat=41)], "test engine", False)
         body = self.post("/api/trips/", **self.trip | {"load_lb": 35_000}).json()
         self.assertIsNone(body["recommendation"]["route_id"])
         self.assertFalse(body["has_all_routes"])
+        self.assertFalse(body["truck_times"])
 
     def test_segments_are_continuous(self):
         for route in self.post("/api/trips/", **self.trip).json()["routes"]:

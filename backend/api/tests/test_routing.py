@@ -13,6 +13,7 @@ CHICAGO, OMAHA = (41.88, -87.63), (41.26, -95.94)
 class FakeEngine:
     def __init__(self, name, direct, detours=()):
         self.name = name
+        self.truck_profile = name == "truck"
         self._direct = direct
         self._detours = list(detours)
 
@@ -46,6 +47,7 @@ class FindRoutesTests(SimpleTestCase):
     def test_uses_alternatives_when_there_are_enough(self):
         found = self.find(FakeEngine("truck", self.routes(40, 41, 42)), FakeEngine("car", []))
         self.assertEqual((found.engine, len(found.routes)), ("truck", 3))
+        self.assertTrue(found.truck_profile)
 
     def test_tops_up_with_detours_and_skips_duplicates(self):
         truck = FakeEngine("truck", self.routes(40, 40), self.routes(41, 42))
@@ -61,6 +63,7 @@ class FindRoutesTests(SimpleTestCase):
         truck = FakeEngine("truck", ProviderError("Valhalla", "down", 503))
         found = self.find(truck, FakeEngine("car", self.routes(40, 41, 42)))
         self.assertEqual(found.engine, "car")
+        self.assertFalse(found.truck_profile)
 
     def test_long_trips_skip_valhalla(self):
         with patch.object(routing, "VALHALLA_MAX_DIRECT_MILES", 100):

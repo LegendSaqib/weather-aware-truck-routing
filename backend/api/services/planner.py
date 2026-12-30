@@ -103,6 +103,7 @@ def plan_trip(
         "load_lb": load_lb,
         "interval_miles": interval_miles,
         "routing_engine": found.engine,
+        "truck_times": found.truck_profile,
         "has_all_routes": len(routes) == ROUTES_WANTED,
         "recommendation": {
             "route_id": order[0] if summaries[order[0]].passable else None,

@@ -45,6 +45,7 @@ class NoRouteFound(Exception):
 class RouteSet:
     routes: list[Route]
     engine: str
+    truck_profile: bool
 
 
 def _road_name(name: str) -> str:
@@ -59,6 +60,7 @@ def _main_roads(miles_by_road: Counter) -> tuple[str, ...]:
 
 class Valhalla:
     name = "Valhalla (truck profile)"
+    truck_profile = True
 
     def _request(self, locations: list[LatLon], load_lb: float, **extra) -> dict:
         body = {
@@ -113,6 +115,7 @@ class Valhalla:
 
 class Osrm:
     name = "OSRM (car profile)"
+    truck_profile = False
 
     def _request(self, locations: list[LatLon], alternatives: int | bool) -> list[Route]:
         path = ";".join(f"{lon:.6f},{lat:.6f}" for lat, lon in locations)
@@ -252,7 +255,7 @@ def find_routes(origin: LatLon, destination: LatLon, load_lb: float) -> RouteSet
             errors.append(error)
             continue
         if best is None or len(routes) > len(best.routes):
-            best = RouteSet(routes, engine.name)
+            best = RouteSet(routes, engine.name, engine.truck_profile)
         if len(routes) >= ROUTES_WANTED:
             break
 
