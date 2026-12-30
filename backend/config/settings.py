@@ -56,6 +56,8 @@ FRONTEND_DIST = Path(os.getenv("FRONTEND_DIST", BASE_DIR.parent / "frontend" / "
 if FRONTEND_DIST.is_dir():
     WHITENOISE_ROOT = FRONTEND_DIST
     WHITENOISE_INDEX_FILE = True
+    # Vite puts a content hash in every name under assets/.
+    WHITENOISE_IMMUTABLE_FILE_TEST = r"^/assets/.+$"
 
 CACHES = {
     "default": {
@@ -77,6 +79,7 @@ REST_FRAMEWORK = {
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_SSL_REDIRECT = os.getenv("SECURE_SSL_REDIRECT", "true").lower() == "true"
+    SECURE_REDIRECT_EXEMPT = [r"^api/health/$"]  # probed over plain HTTP
     SECURE_HSTS_SECONDS = 3600
 
 LOGGING = {

@@ -65,7 +65,7 @@ def explain(summaries: list[RouteSummary], order: list[int]) -> str:
     if not best.passable:
         return (
             "Every route crosses No Travel conditions at the time you would reach them. "
-            "Delay departure or reduce the load."
+            "Choose a different departure time."
         )
     if len(order) == 1:
         return "This is the only distinct route available for this trip."

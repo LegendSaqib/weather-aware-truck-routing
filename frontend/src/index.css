@@ -168,6 +168,7 @@ tbody tr:hover { background: var(--wash); }
   .forecast { left: 8px; right: 8px; bottom: 8px; padding: 10px 12px; }
   .forecast-row { flex-wrap: wrap; }
   .forecast .segmented { margin-left: 0; width: 100%; }
+  .route-label span { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
