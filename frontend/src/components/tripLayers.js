@@ -14,11 +14,15 @@ const riskColor = ['to-color', ['at', ['get', 'risk'], ['literal', COLORS]]]
 const isSelected = ['boolean', ['get', 'selected'], false]
 const collection = (features) => ({ type: 'FeatureCollection', features })
 
-export function addTripLayers(map) {
+/** Add empty trip layers above the roads and below the place names of the background. */
+export function addTripLayers(map, isDark = false) {
+  // The selected route's outline must stand out from the background.
+  const [strong, soft] = isDark ? ['#ffffff', '#04303b'] : ['#04303b', '#ffffff']
   map.addSource('routes', { type: 'geojson', data: collection([]) })
   map.addSource('checkpoints', { type: 'geojson', data: collection([]) })
 
-  const firstLabel = map.getStyle().layers.find((layer) => layer.type === 'symbol')?.id
+  const { layers } = map.getStyle()
+  const firstLabel = layers[layers.findLastIndex((layer) => layer.type !== 'symbol') + 1]?.id
   const line = (id, paint) =>
     map.addLayer({
       id,
@@ -33,7 +37,7 @@ export function addTripLayers(map) {
     }, firstLabel)
 
   line('route-outline', {
-    'line-color': ['case', isSelected, '#04303b', '#ffffff'],
+    'line-color': ['case', isSelected, strong, soft],
     'line-width': ['interpolate', ['linear'], ['zoom'],
       4, ['case', isSelected, 7, 4.5], 10, ['case', isSelected, 12, 8]],
   })
@@ -52,7 +56,7 @@ export function addTripLayers(map) {
     layout: { 'circle-sort-key': ['case', isSelected, 1, 0] },
     paint: {
       'circle-color': riskColor,
-      'circle-stroke-color': ['case', isSelected, '#04303b', '#ffffff'],
+      'circle-stroke-color': ['case', isSelected, strong, soft],
       'circle-stroke-width': 1.5,
       'circle-radius': ['interpolate', ['linear'], ['zoom'],
         4, ['case', isSelected, 4.5, 2.5], 10, ['case', isSelected, 8, 5]],
