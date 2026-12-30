@@ -54,6 +54,7 @@ Steps 2 to 5 are the brief's order. Step 1 is added because No Travel is worse t
 - **The heatmap's hour 0 is the departure time**, so the slider shows the weather around the truck as it moves.
 - **Rounding.** Miles are compared to the nearest mile and average risk to two decimals, so meaningless differences count as ties. Wind is classified at 0.1 mph and shown the same way, so the number on screen always matches its risk level.
 - **Order over balance.** The preference order is applied strictly: a route with a lower average risk wins even when it takes much longer. Each card shows both, so the driver can choose another.
+- **Map views.** Light, Streets, Satellite and Dark. Changing the view keeps the trip, the position and the forecast hour.
 
 ## Limits
 
@@ -63,6 +64,7 @@ Steps 2 to 5 are the brief's order. Step 1 is added because No Travel is worse t
 - ETAs are continuous driving, without rest stops or live traffic.
 - Departures can be up to 10 days ahead, so the forecast covers the drive and the heatmap.
 - Nearby points share a forecast cell of about 7 miles. Long trips with dense checkpoints use larger cells to stay inside Open-Meteo's free quota.
+- Satellite photos come from Esri's public tile server. A commercial product needs an ArcGIS account for them.
 - The default services are free public servers with fair-use limits. Production traffic should use paid or self-hosted ones, set through environment variables.
 
 ## Performance
@@ -89,4 +91,4 @@ frontend/src/components form, route list, checkpoint table, map, forecast slider
 | `POST /api/heatmap/` | 49 hours of conditions for the corridor grid |
 | `GET /api/health/` | Health check |
 
-Data: [Valhalla](https://valhalla.github.io/valhalla/), [OSRM](https://project-osrm.org/), [Photon](https://photon.komoot.io/), [Open-Meteo](https://open-meteo.com/), [OpenFreeMap](https://openfreemap.org/) and OpenStreetMap contributors.
+Data: [Valhalla](https://valhalla.github.io/valhalla/), [OSRM](https://project-osrm.org/), [Photon](https://photon.komoot.io/), [Open-Meteo](https://open-meteo.com/), [OpenFreeMap](https://openfreemap.org/), [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) and OpenStreetMap contributors.
