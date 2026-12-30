@@ -135,6 +135,18 @@ class PlaceApiTests(ApiTestCase):
             places = self.client.get("/api/places/", {"q": "denver"}).json()["places"]
         self.assertEqual(places, [{"label": "Denver, Colorado, US", "lat": 39.74, "lon": -104.98}])
 
+    def test_cities_come_before_other_matches(self):
+        def feature(name, kind):
+            return {
+                "geometry": {"coordinates": [-96.8, 32.8]},
+                "properties": {"name": name, "type": kind},
+            }
+
+        features = [feature("Dallas Texas Temple", "house"), feature("Dallas", "city")]
+        with patch("api.services.geocoding.fetch_json", return_value={"features": features}):
+            places = self.client.get("/api/places/", {"q": "dallas texas"}).json()["places"]
+        self.assertEqual([p["label"] for p in places], ["Dallas", "Dallas Texas Temple"])
+
     def test_short_queries_skip_the_provider(self):
         with patch("api.services.geocoding.fetch_json") as fetch:
             self.assertEqual(self.client.get("/api/places/", {"q": "d"}).json(), {"places": []})

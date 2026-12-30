@@ -34,8 +34,12 @@ def search_places(query: str, limit: int = 5) -> list[dict]:
             params={"q": query, "limit": limit * 2, "bbox": SEARCH_BOX, "lang": "en"},
             timeout=8,
         )
+        # Photon ranks "Dallas Texas Temple" above Dallas for "dallas texas".
+        features = sorted(
+            data.get("features", []), key=lambda f: f["properties"].get("type") != "city"
+        )
         found = {}
-        for feature in data.get("features", []):
+        for feature in features:
             lon, lat = feature["geometry"]["coordinates"]
             label = _label(feature["properties"])
             # The same city often appears as both a point and a boundary.
