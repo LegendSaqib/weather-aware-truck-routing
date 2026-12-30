@@ -52,11 +52,12 @@ Steps 2 to 5 are the brief's order. Step 1 is added because No Travel is worse t
 - **Shared boundaries.** The table lists 0.25 in/hr under both Moderate and High. A shared value takes the higher level. Exactly 1.00 in/hr of rain and 3.0 in/hr of snow stay Severe, because No Travel is written as "greater than".
 - **Wind** means sustained wind at 10 m. Gusts are shown but not scored.
 - **The heatmap's hour 0 is the departure time**, so the slider shows the weather around the truck as it moves.
-- **Rounding.** Miles are compared to the nearest mile and average risk to two decimals, so meaningless differences count as ties.
+- **Rounding.** Miles are compared to the nearest mile and average risk to two decimals, so meaningless differences count as ties. Wind is classified at 0.1 mph and shown the same way, so the number on screen always matches its risk level.
+- **Order over balance.** The preference order is applied strictly: a route with a lower average risk wins even when it takes much longer. Each card shows both, so the driver can choose another.
 
 ## Limits
 
-- Valhalla has a truck profile but its public server stops at 1,500 km. Longer trips use OSRM, whose times are for cars. The app names the service it used.
+- Valhalla has a truck profile but its public server stops at 1,500 km. Longer trips use OSRM, whose times are for cars. So do trips where Valhalla finds fewer than three routes. The app says so beside the recommendation.
 - Load weight affects the wind rules, and Valhalla's choice of roads. It does not change OSRM routes.
 - ETAs are continuous driving, without rest stops or live traffic.
 - Departures can be up to 10 days ahead, so the forecast covers the drive and the heatmap.
