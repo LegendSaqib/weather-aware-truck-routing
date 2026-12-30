@@ -50,7 +50,8 @@ function useMap(container) {
     instance.addControl(new NavigationControl({ showCompass: false }), 'top-right')
     instance.addControl(new ScaleControl({ unit: 'imperial' }), 'top-right')
     instance.addControl(new AttributionControl({ compact: true }), 'top-left')
-    instance.once('load', () => {
+    // 'load' would also wait for every map tile, delaying the routes.
+    instance.once('style.load', () => {
       addTripLayers(instance)
       setMap(instance)
     })
