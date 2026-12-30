@@ -31,6 +31,7 @@ main { position: relative; min-width: 0; }
 /* Extra specificity: the map library sets position on its container too. */
 main .map { position: absolute; inset: 0; isolation: isolate; background: var(--wash); }
 .map-error { padding: 40px; }
+.crash { display: grid; justify-items: start; gap: 12px; max-width: 46ch; padding: 40px; }
 
 /* Form */
 .trip-form {
