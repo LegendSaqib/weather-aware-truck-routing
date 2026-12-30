@@ -53,9 +53,11 @@ export function addTripLayers(map) {
   })
 }
 
+/** Draw every route; without a plan, clear the map. */
 export function drawTrip(map, plan, selectedId) {
+  const routes = plan?.routes ?? []
   map.getSource('routes').setData(collection(
-    plan.routes.flatMap((route) =>
+    routes.flatMap((route) =>
       route.segments.map((segment) => ({
         type: 'Feature',
         properties: { routeId: route.id, risk: segment.risk, selected: route.id === selectedId },
@@ -64,7 +66,7 @@ export function drawTrip(map, plan, selectedId) {
     ),
   ))
   map.getSource('checkpoints').setData(collection(
-    plan.routes.flatMap((route) =>
+    routes.flatMap((route) =>
       route.checkpoints.map((point, index) => ({
         type: 'Feature',
         properties: { routeId: route.id, index, risk: point.risk, selected: route.id === selectedId },

@@ -152,8 +152,9 @@ export default function TripMap({ trip, route, layerId, clock, focus, onSelect }
   }, [map, plan])
 
   useEffect(() => {
-    if (!map || !plan) return
+    if (!map) return
     drawTrip(map, plan, selectedId)
+    if (!plan) return
     const markers = plan.routes.map((item) =>
       new Marker({
         element: routeLabel(item, {

@@ -4,7 +4,10 @@ import { gridPoints } from '../lib/heatmap.js'
 
 const EMPTY = { status: 'idle', plan: null, heatmap: null, error: null, heatmapError: null }
 
-/** Plans a trip, then loads its heatmap so routes appear without waiting for it. */
+/**
+ * Plans a trip, then loads its heatmap so routes appear without waiting for it.
+ * A failed trip clears the previous one: its advice is not for these places.
+ */
 export function useTrip() {
   const [state, setState] = useState(EMPTY)
   const [selectedId, setSelectedId] = useState(null)
@@ -22,7 +25,7 @@ export function useTrip() {
     try {
       plan = await planTrip(trip, signal)
     } catch (error) {
-      update({ status: 'failed', error })
+      update({ status: 'failed', error, plan: null, heatmap: null })
       return
     }
     if (signal.aborted) return
