@@ -63,7 +63,7 @@ export default function PlaceInput({ label, placeholder, value, onChange, error 
   const open = status === 'open' && places.length > 0
   const message = {
     searching: 'Searching…',
-    failed: 'Place search is unavailable. Try again.',
+    failed: 'This search is not available right now. Try a city, or try again shortly.',
     open: places.length ? null : 'No places found. Try a city and state.',
   }[status]
 
